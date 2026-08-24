@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreePeak Games — Arcade</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #12101c; color: #e8e4f4; min-height: 100vh;
+    font-family: "Trebuchet MS", Verdana, sans-serif;
+    padding: 32px 20px 60px;
+  }
+  header { text-align: center; margin-bottom: 34px; }
+  h1 {
+    font-size: clamp(30px, 6vw, 52px); letter-spacing: 3px;
+    color: #ffd9ef; text-shadow: 0 3px 0 #7c2f6d;
+  }
+  .tagline { opacity: .75; margin-top: 8px; font-size: 16px; }
+  .count {
+    display: inline-block; margin-top: 12px; padding: 4px 14px;
+    border: 1px dashed #8f6f9f; border-radius: 999px; font-size: 13px; opacity: .85;
+  }
+  .grid {
+    display: grid; gap: 18px; max-width: 1080px; margin: 0 auto;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+  a.card {
+    display: block; text-decoration: none; color: inherit;
+    background: linear-gradient(160deg, #1d1930, #161226);
+    border: 2px solid #332a4d; border-radius: 16px; padding: 18px 18px 14px;
+    transition: transform .12s ease, border-color .12s ease;
+  }
+  a.card:hover, a.card:focus-visible {
+    transform: translateY(-3px); border-color: #b06fa8; outline: none;
+  }
+  .emoji { font-size: 30px; }
+  h2 { font-size: 19px; margin: 10px 0 6px; color: #ffe9c9; }
+  p.pitch { font-size: 13.5px; line-height: 1.55; opacity: .82; min-height: 60px; }
+  .meta {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 12px; font-family: monospace; font-size: 11.5px;
+  }
+  .engine { color: #9ad1ff; }
+  .play { color: #7ee39a; font-weight: bold; }
+  .cardstats { margin-top: 6px; font-family: monospace; font-size: 11px; opacity: .7; }
+  #profile {
+    display: flex; justify-content: center; align-items: center; gap: 14px;
+    margin-top: 12px; font-family: monospace; font-size: 12.5px;
+  }
+  #profile button {
+    background: none; color: #ffd9ef; border: 1px solid #8f6f9f;
+    border-radius: 999px; padding: 4px 14px; cursor: pointer;
+    font-family: inherit; font-size: 12px;
+  }
+  #profile button:hover { border-color: #b06fa8; }
+  footer { text-align: center; margin-top: 40px; font-size: 12px; opacity: .5; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FREEPEAK ARCADE</h1>
+  <div class="tagline">Ten tiny games. Zero installs. All questionable decisions.</div>
+  <div class="count" id="count"></div>
+  <div id="profile"></div>
+</header>
+<main class="grid" id="grid"></main>
+<footer>open any card and play in the browser &middot; keyboard + touch supported</footer>
+<script src="shared/meta.js"></script>
+<script>
+// name, emoji (decor only), one-line pitch, engine
+var GAMES = [
+  ['chicken-cannon', 'Chicken Cannon', '🐔', 'Slingshot chickens at napping coworkers before the boss\'s patience runs out. Post-its will be filed.', 'Phaser'],
+  ['feed-the-wife', 'Feed The Wife', '🍝', 'Physics launcher: slingshot procedurally drawn food into an ever-growing mouth before patience (and dignity) run out.', 'Phaser'],
+  ['grandma-dentures', 'Grandma Dentures', '🦷', 'Chatter through a retirement-home hallway of doom as runaway dentures. Chomp residents, duck wheelchairs, fear the cat.', 'three.js'],
+  ['lego-vs-orcs', 'Lego vs Orcs', '🧱', 'Lane defense with plastic brick soldiers against wobbly orcs who explode into flying limbs while screaming MY STUDDDD.', 'three.js'],
+  ['miside-lite', 'miside-lite', '🌸', 'A cozy room. An anime girl. Nothing can possibly go wrong. Vibe for four minutes. Do not perceive anything strange.', 'three.js'],
+  ['office-chair-gp', 'Office Chair GP', '🪑', 'Race a wheeled office chair 1500m against coworker stereotypes, drifting for coffee boost past printers that fight back.', 'three.js'],
+  ['pika-match', 'Pika-Match', '⚡', 'Onet-style clone containment for the Bureau: zap identical lab mice two turns apart before they unionize.', 'Phaser'],
+  ['silly-sudoku', 'Silly Sudoku', '🐈', 'Sudoku judged by a powdered-wig cat. Wrong answers raise Judgment, hints cost Dignity. The toaster solved this row.', 'Phaser'],
+  ['sock-chaos', 'Sock Chaos', '🧦', 'Match sock twins inside a gravity-flipping washing machine while sentient odd socks steal your clean pile.', 'Phaser'],
+  ['tetris-duel', 'Tetris Duel', '🦜', 'Two-board competitive Tetris vs Greg from Accounting or a second tab over BroadcastChannel, narrated by a trash-talking parrot.', 'Phaser']
+];
+
+var grid = document.getElementById('grid');
+document.getElementById('count').textContent = GAMES.length + ' games online';
+
+// Cross-session profile strip (shared/meta.js; absent = strip stays empty).
+function fmtBest(id) {
+  var s = window.FPS_Meta && FPS_Meta.statsFor(id);
+  if (!s || s.best === null) return '';
+  return s.best + (s.lowerIsBetter ? 's' : ' pts');
+}
+function fmtTotals() {
+  if (!window.FPS_Meta) return '';
+  var t = FPS_Meta.totals();
+  if (!t.plays) return 'no rounds on record yet — pick a card and make history';
+  var fav = t.topGame ? 'favorite: ' + t.topGame : '';
+  return t.plays + ' rounds across ' + t.gamesPlayed + '/10 games (' + t.wins + ' wins)' +
+    (fav ? ' &middot; ' + fav : '');
+}
+function renderProfile() {
+  var p = document.getElementById('profile');
+  p.innerHTML = '<span>' + fmtTotals() + '</span>';
+  if (window.FPS_Meta && FPS_Meta.totals().plays > 0) {
+    var b = document.createElement('button');
+    b.textContent = 'export play data';
+    b.addEventListener('click', function () { FPS_Meta.exportFile(); });
+    p.appendChild(b);
+  }
+}
+renderProfile();
+
+GAMES.forEach(function (g) {
+  var a = document.createElement('a');
+  a.className = 'card';
+  a.href = '/' + g[0] + '/';
+  var engine = g[4].toLowerCase() === 'phaser' ? 'Phaser 3' : 'three.js';
+  var stats = window.FPS_Meta && FPS_Meta.statsFor(g[0]);
+  var statLine = '';
+  if (stats && stats.plays > 0) {
+    statLine =
+      '<div class="cardstats">' + stats.plays + ' played &middot; ' +
+      stats.wins + ' won' +
+      (stats.best !== null ? ' &middot; best: ' + fmtBest(g[0]) : '') +
+      '</div>';
+  }
+  a.innerHTML =
+    '<span class="emoji">' + g[2] + '</span>' +
+    '<h2>' + g[1] + '</h2>' +
+    '<p class="pitch">' + g[3] + '</p>' +
+    '<div class="meta"><span class="engine">' + engine + '</span>' +
+    '<span class="play">PLAY &#9654;</span></div>' + statLine;
+  grid.appendChild(a);
+});
+</script>
+</body>
+</html>
