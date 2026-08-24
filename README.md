@@ -1,6 +1,6 @@
 # FreePeak Arcade
 
-Launcher hub for ten tiny browser games. Live at https://freepeak.github.io/
+Launcher hub for ten tiny browser games. Live at https://freepeak.github.io/arcade/
 
 Each game is its own repo, served by GitHub Pages:
 
